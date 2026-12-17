@@ -23,7 +23,7 @@ def map_box_ids():
     ids = {}
     for box_id in re.findall(r'"id":"([^"]+)"', html):
         clean = box_id.replace(" Резерв", "")
-        m = re.search(r"-(\d{5})$", clean)
+        m = re.search(r"-(\d{5})(?:/\d+)?$", clean)  # M-8,5-36028/29 → 36028
         m3 = re.search(r"^P-[\d,.]+-(\d{3})$", clean)  # P-1,5-135 → 46135
         if m:
             ids[int(m.group(1))] = box_id
@@ -144,10 +144,10 @@ const TENANTS=__TENANTS__;
 const RESERVED=__RESERVED__;
 const DATA={m01:{label:"М-01 (вул. Березова 46)",vw:980,vh:530,boxes:__M01__},m02:{label:"М-02",vw:1020,vh:510,boxes:__M02__},m03:{label:"М-03",vw:980,vh:540,boxes:__M03__},m04:{label:"М-04",vw:__M04VW__,vh:__M04VH__,boxes:__M04__}};
 let currentTab='m01';
-function parseArea(id){const c=id.replace(' Резерв','');const m1=c.match(/^[А-ЯҐЄІЇa-zA-Z]+-(\d+[,.]\d+)-\d{2,5}$/i);if(m1)return parseFloat(m1[1].replace(',','.'));const m2=c.match(/^[А-ЯҐЄІЇa-zA-Z]+-(\d+)-\d{2,5}$/i);if(m2)return parseFloat(m2[1]);const m3=c.match(/^[А-ЯҐЄІЇa-zA-Z]+-(\d+[,.]?\d*)$/i);if(m3)return parseFloat(m3[1].replace(',','.'));return 0;}
+function parseArea(id){const c=id.replace(' Резерв','').replace(/\/\d+$/,'');const m1=c.match(/^[А-ЯҐЄІЇa-zA-Z]+-(\d+[,.]\d+)-\d{2,5}$/i);if(m1)return parseFloat(m1[1].replace(',','.'));const m2=c.match(/^[А-ЯҐЄІЇa-zA-Z]+-(\d+)-\d{2,5}$/i);if(m2)return parseFloat(m2[1]);const m3=c.match(/^[А-ЯҐЄІЇa-zA-Z]+-(\d+[,.]?\d*)$/i);if(m3)return parseFloat(m3[1].replace(',','.'));return 0;}
 function sts(id){return TENANTS[id]?'occupied':RESERVED[id]?'reserved':'free';}
 function fc(id,svc){if(svc)return{bg:'#D3D1C7',st:'#888780',tx:'#5F5E5A'};const s=sts(id);if(s==='occupied')return{bg:'#FCEBEB',st:'#E24B4A',tx:'#791F1F'};if(s==='reserved')return{bg:'#FAEEDA',st:'#BA7517',tx:'#633806'};return{bg:'#f0ece4',st:'#b8b2a6',tx:'#5F5E5A'};}
-function shortLabel(id){const svc=['OFFICE','WC','ДУШ','СХОДИ','ВХІД','ENTER'];if(svc.includes(id))return id;const c=id.replace(' Резерв','');const m=c.match(/^(.+?)-(\d{5})$/);if(m)return m[1]+'\\n'+m[2].slice(-3);const m2=c.match(/^(.+?)-(\d{2,4})$/);if(m2)return m2[1]+'\\n'+m2[2];return c.length>10?c.slice(0,10):c;}
+function shortLabel(id){const svc=['OFFICE','WC','ДУШ','СХОДИ','ВХІД','ENTER'];if(svc.includes(id))return id;const c=id.replace(' Резерв','');const ms=c.match(/^(.+?)-\d{3}(\d{2})\/(\d+)$/);if(ms)return ms[1]+'\\n'+ms[2]+'/'+ms[3];const m=c.match(/^(.+?)-(\d{5})$/);if(m)return m[1]+'\\n'+m[2].slice(-3);const m2=c.match(/^(.+?)-(\d{2,4})$/);if(m2)return m2[1]+'\\n'+m2[2];return c.length>10?c.slice(0,10):c;}
 function fmt(n){return Number.isInteger(n)?n:n.toFixed(1);}
 function calcStats(key){const d=DATA[key];let total=0,occ=0,res=0,free=0,sqT=0,sqO=0,sqR=0,sqF=0;d.boxes.forEach(b=>{if(b.svc)return;total++;const s=sts(b.id),sq=parseArea(b.id);sqT=Math.round((sqT+sq)*10)/10;if(s==='occupied'){occ++;sqO=Math.round((sqO+sq)*10)/10;}else if(s==='reserved'){res++;sqR=Math.round((sqR+sq)*10)/10;}else{free++;sqF=Math.round((sqF+sq)*10)/10;}});return{total,occ,res,free,pct:total?Math.round(occ/total*100):0,sqT,sqO,sqR,sqF,sqPct:sqT?Math.round(sqO/sqT*100):0};}
 function renderTotalCount(){let t=0,o=0,r=0,f=0;['m01','m02','m03','m04'].forEach(k=>{const s=calcStats(k);t+=s.total;o+=s.occ;r+=s.res;f+=s.free;});const pct=Math.round(o/t*100);document.getElementById('total-count').innerHTML=`<div class="tstat"><div class="tstat-l">Всього боксів</div><div class="tstat-v">${t}</div></div><div class="tstat"><div class="tstat-l">Орендовано</div><div class="tstat-v red">${o}</div></div><div class="tstat"><div class="tstat-l">Вільних</div><div class="tstat-v grn">${f}</div></div><div class="tstat"><div class="tstat-l">Заповненість %</div><div class="tstat-v amb">${pct}%<div class="fill-bar"><div class="fill-bar-inner" style="width:${pct}%"></div></div></div></div>`;}
